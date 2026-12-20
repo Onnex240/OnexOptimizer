@@ -1,20 +1,22 @@
-# OnexOptimizer
+# OnexTweak
 
-OnexOptimizer est un utilitaire Windows en mode console classique, avec un menu et une banniere en caracteres ASCII. Le projet reste dans un seul fichier `.bat`; PowerShell est integre au fichier pour executer les actions. Aucun installateur ni dependance externe n'est necessaire.
+OnexTweak est un outil Windows en mode console classique. Son menu et sa banniere sont en caracteres ASCII. Le projet reste autonome dans `OnexOptimizer.bat`, avec PowerShell integre et sans dependance externe.
 
-Version : **2.0.1**
+Version : **2.1.0**
 
 ## Utilisation
 
-1. Telechargez ou clonez le depot.
-2. Double-cliquez sur `OnexOptimizer.bat`.
-3. Choisissez une option dans le menu texte et confirmez les operations systeme.
+1. Double-cliquez sur `OnexOptimizer.bat`.
+2. Ouvrez le centre OnexTweak.
+3. Choisissez une categorie, puis un tweak. Chaque modification demande confirmation.
 
-Le menu propose :
+Le centre propose 16 tweaks optionnels :
 
-- **Optimisation recommandee** : reduit certaines animations Windows, active le mode de performance maximale et desactive la capture de jeux pour le compte courant.
-- **Nettoyage** : supprime les fichiers temporaires accessibles; les fichiers utilises ou inaccessibles sont ignores.
-- **Verification du disque** : lance CHKDSK sur `C:` avec reparation. Windows peut demander une autorisation administrateur ou proposer de planifier l'operation au prochain redemarrage.
-- **Parametres Windows** : ouvre les parametres systeme.
+- **Performance** : plan haute performance, animations, transparence et delai des menus.
+- **Explorer et barre des taches** : extensions, fichiers caches, elements recents, page de demarrage, boutons et horloge.
+- **Confidentialite et suggestions** : astuces Windows, identifiant publicitaire et suivi des applications.
+- **Jeux** : capture Game DVR et mode Jeu.
 
-Les actions ne demarrent pas automatiquement. L'outil ne ferme pas de processus, ne desactive pas Windows Update et ne desactive pas les services Windows.
+Le menu principal inclut aussi le nettoyage des fichiers temporaires, CHKDSK et l'ouverture des parametres Windows. Certains reglages ne s'appliquent qu'a la version de Windows correspondante. Le mode haute performance peut augmenter la consommation electrique; CHKDSK peut demander une autorisation administrateur et un redemarrage.
+
+Les modifications du Registre concernent le compte courant. L'outil ne ferme pas de processus, ne desactive pas les services Windows et laisse Windows Update actif.
