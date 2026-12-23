@@ -1,140 +1,427 @@
 @echo off
-title OnexOptimizer - Optimisation complete v1.1
-color 0A
-setlocal enabledelayedexpansion
+setlocal
+title OnexTweak 2.1.0
+color 0B
+set "ONEX_BAT=%~f0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -Command "$file = $env:ONEX_BAT; $raw = [IO.File]::ReadAllText($file); $marker = '#' + '<POWERSHELL>'; $offset = $raw.IndexOf($marker, [StringComparison]::Ordinal); if ($offset -lt 0) { exit 1 }; Invoke-Expression $raw.Substring($offset + $marker.Length)"
+exit /b %errorlevel%
+#<POWERSHELL>
 
-:menu
-cls
-echo ===================================================
-echo             OnexOptimizer v1.1 - Menu Principal
-echo ===================================================
-echo.
-echo [1] Optimisation complete du PC
-echo [2] Nettoyer les fichiers temporaires
-echo [3] Reparer le disque
-echo [4] Windows Settings
-echo [5] Quitter
-echo.
-set /p choix="Choisissez une option (1-5) : "
-
-if "%choix%"=="1" goto optim_complete
-if "%choix%"=="2" goto nettoyage_temp
-if "%choix%"=="3" goto reparer_disque
-if "%choix%"=="4" goto windows_settings
-if "%choix%"=="5" goto quitter
-
-:optim_complete
-cls
-echo Optimisation complete en cours...
-rem Fermer les processus inutiles
-for /f "tokens=1,2 delims= " %%a in ('tasklist ^| findstr "exe"') do (
-    if not "%%a"=="explorer.exe" (
-        taskkill /f /im %%a >nul 2>&1
-    )
+$script:TweakGroups = @(
+    [pscustomobject]@{
+        Name = 'Performance'
+        Tweaks = @(
+            [pscustomobject]@{
+                Name = 'Plan haute performance'
+                Description = 'Peut augmenter la consommation electrique.'
+                Apply = {
+                    & powercfg.exe /setactive SCHEME_MAX
+                    if ($LASTEXITCODE -ne 0) { throw 'Impossible d''activer le plan haute performance.' }
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Reduire les animations'
+                Description = 'Reduit les animations et certains effets visuels.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate' '0'
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting' 2
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ListviewAlphaSelect' 0
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'TaskbarAnimations' 0
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ListviewShadow' 0
+                    Set-RegistryValue 'HKCU:\Control Panel\Desktop' 'DragFullWindows' '0'
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Desactiver la transparence'
+                Description = 'Coupe les effets de transparence de Windows.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'EnableTransparency' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Menus plus rapides'
+                Description = 'Reduit le delai d''ouverture des menus.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Control Panel\Desktop' 'MenuShowDelay' '100'
+                }
+            }
+        )
+    }
+    [pscustomobject]@{
+        Name = 'Explorateur et barre des taches'
+        Tweaks = @(
+            [pscustomobject]@{
+                Name = 'Afficher les extensions'
+                Description = 'Affiche les extensions .txt, .jpg, etc.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Afficher les fichiers caches'
+                Description = 'Sauf les fichiers systeme proteges.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Hidden' 1
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Masquer les elements recents'
+                Description = 'Retire les fichiers recents de l''Acces rapide.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowRecent' 0
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowFrequent' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Ouvrir l''Explorateur sur Ce PC'
+                Description = 'Utilise Ce PC comme page de demarrage.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 1
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Masquer le bouton Affichage des taches'
+                Description = 'Retire ce bouton de la barre des taches.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowTaskViewButton' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Masquer le bouton Widgets'
+                Description = 'Retire ce bouton sous Windows 11.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'TaskbarDa' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Afficher les secondes'
+                Description = 'Ajoute les secondes a l''horloge de la barre des taches.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSecondsInSystemClock' 1
+                }
+            }
+        )
+    }
+    [pscustomobject]@{
+        Name = 'Confidentialite et suggestions'
+        Tweaks = @(
+            [pscustomobject]@{
+                Name = 'Desactiver astuces et suggestions'
+                Description = 'Coupe certaines astuces Windows et suggestions d''apps.'
+                Apply = {
+                    $path = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+                    Set-RegistryValue $path 'SoftLandingEnabled' 0
+                    Set-RegistryValue $path 'SystemPaneSuggestionsEnabled' 0
+                    Set-RegistryValue $path 'SubscribedContent-338388Enabled' 0
+                    Set-RegistryValue $path 'SubscribedContent-338389Enabled' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Desactiver l''identifiant publicitaire'
+                Description = 'Desactive l''identifiant publicitaire du compte.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled' 0
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Desactiver le suivi des apps'
+                Description = 'Ne suit plus les apps frequentes dans Demarrer.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackProgs' 0
+                }
+            }
+        )
+    }
+    [pscustomobject]@{
+        Name = 'Jeux'
+        Tweaks = @(
+            [pscustomobject]@{
+                Name = 'Desactiver la capture Game DVR'
+                Description = 'Coupe Game DVR et la capture en arriere-plan.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled' 0
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' 'AppCaptureEnabled' 0
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' 'GameDVR_FSEBehavior' 2
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' 'GameDVR_HonorUserFSEBehaviorMode' 1
+                }
+            }
+            [pscustomobject]@{
+                Name = 'Activer le mode Jeu'
+                Description = 'Autorise Windows a appliquer le mode Jeu.'
+                Apply = {
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled' 1
+                    Set-RegistryValue 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode' 1
+                }
+            }
+        )
+    }
 )
-echo Fermeture des processus inutiles effectuee !
 
-rem Desactivation des animations visuelles de Windows
-reg add "HKEY_CURRENT_USER\Control Panel\Desktop\WindowMetrics" /v MinAnimate /t REG_SZ /d 0 /f >nul
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" /v VisualFXSetting /t REG_DWORD /d 2 /f >nul
+function Write-MenuLine {
+    param([string]$Text = '', [switch]$Center)
+    if ($Center) {
+        $left = [Math]::Max(0, [int]((72 - $Text.Length) / 2))
+        $Text = (' ' * $left) + $Text
+    } else {
+        $Text = '  ' + $Text
+    }
+    Write-Host ('|' + $Text.PadRight(72) + '|')
+}
 
-rem Desactiver les effets visuels
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v ListviewAlphaSelect /t REG_DWORD /d 0 /f >nul
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v TaskbarAnimations /t REG_DWORD /d 0 /f >nul
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" /v ListviewShadow /t REG_DWORD /d 0 /f >nul
-reg add "HKEY_CURRENT_USER\Control Panel\Desktop" /v DragFullWindows /t REG_SZ /d 0 /f >nul
+function Write-Rule {
+    Write-Host ('+' + ('=' * 72) + '+') -ForegroundColor Cyan
+}
 
-echo Desactivation des animations et effets visuels effectuee !
+function Show-Header {
+    Clear-Host
+    Write-Rule
+    Write-MenuLine '+--------[ O N E X   T W E A K ]--------+' -Center
+    Write-MenuLine 'VERSION 2.1.0 - CENTRE DE TWEAKS WINDOWS' -Center
+    Write-Rule
+}
 
-rem Desactiver les applications en arriere-plan
-echo Desactivation des applications en arriere-plan...
-powershell -Command "Get-AppxPackage | Disable-AppxPackage"
+function Read-Confirmation {
+    param([string]$Prompt)
+    $answer = Read-Host ($Prompt + ' [O/N]')
+    return $answer -match '^(?i:o|oui)$'
+}
 
-rem Desactiver les services inutiles
-echo Desactivation des services inutiles...
-sc config wuauserv start= disabled >nul 2>&1  rem Windows Update
-sc config SysMain start= disabled >nul 2>&1  rem Superfetch
-sc config DiagTrack start= disabled >nul 2>&1  rem Service de suivi de diagnostic
+function Pause-Menu {
+    Write-Host ''
+    [void](Read-Host 'Appuyez sur ENTREE pour revenir au menu')
+}
 
-echo Optimisation complete du PC terminee avec succes !
-pause
-goto menu
+function Set-RegistryValue {
+    param([string]$Path, [string]$Name, $Value)
+    if (-not (Test-Path -LiteralPath $Path)) {
+        New-Item -Path $Path -Force -ErrorAction Stop | Out-Null
+    }
+    Set-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -ErrorAction Stop
+}
 
-:nettoyage_temp
-cls
-echo Nettoyage des fichiers temporaires en cours...
-del /s /q %temp%\*.* >nul 2>&1
-rd /s /q %temp% >nul 2>&1
-md %temp% >nul 2>&1
-echo Fichiers temporaires supprimes avec succes !
-pause
-goto menu
+function Invoke-Tweak {
+    param($Tweak)
+    Write-Host ''
+    Write-Host ('TWEAK : ' + $Tweak.Name) -ForegroundColor Cyan
+    Write-Host $Tweak.Description
+    if (-not (Read-Confirmation 'Appliquer ce tweak au compte courant ?')) {
+        Write-Host 'Operation annulee.' -ForegroundColor Yellow
+        Pause-Menu
+        return
+    }
 
-:reparer_disque
-cls
-echo Verification et reparation du disque en cours...
-echo Cela peut prendre du temps...
-chkdsk /f C:
-echo Verification terminee !
-pause
-goto menu
+    try {
+        $action = $Tweak.Apply
+        & $action
+        Write-Host ('[OK] ' + $Tweak.Name) -ForegroundColor Green
+    } catch {
+        Write-Host ('[ERREUR] ' + $_.Exception.Message) -ForegroundColor Red
+    }
+    Pause-Menu
+}
 
-:windows_settings
-cls
-echo Optimisation des parametres Windows en cours...
-rem Optimiser les performances du systeme pour les jeux
-reg add "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Power" /v CsEnabled /t REG_DWORD /d 0 /f >nul
-powercfg -h off >nul 2>&1
+function Show-TweakGroup {
+    param($Group)
+    while ($true) {
+        Show-Header
+        Write-MenuLine ('CATEGORIE: ' + $Group.Name)
+        Write-MenuLine
+        for ($index = 0; $index -lt $Group.Tweaks.Count; $index++) {
+            $number = $index + 1
+            Write-MenuLine ('[' + $number + '] ' + $Group.Tweaks[$index].Name)
+            Write-MenuLine ('    ' + $Group.Tweaks[$index].Description)
+        }
+        Write-MenuLine
+        Write-MenuLine '[0] Retour'
+        Write-Rule
 
-rem Activer le mode de performance maximale
-powercfg /s SCHEME_MAX >nul 2>&1
+        $choice = Read-Host 'Choisissez un tweak'
+        if ($choice -eq '0') { return }
+        if ($choice -match '^\d+$') {
+            $index = [int]$choice - 1
+            if ($index -ge 0 -and $index -lt $Group.Tweaks.Count) {
+                Invoke-Tweak $Group.Tweaks[$index]
+                continue
+            }
+        }
+        Write-Host 'Choix invalide.' -ForegroundColor Red
+        Start-Sleep -Seconds 1
+    }
+}
 
-rem Desactiver le mode jeu enregistre de Windows (GameDVR)
-reg add "HKEY_CURRENT_USER\System\GameConfigStore" /v GameDVR_Enabled /t REG_DWORD /d 0 /f >nul
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR" /v AppCaptureEnabled /t REG_DWORD /d 0 /f >nul
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR" /v GameDVR_FSEBehavior /t REG_DWORD /d 2 /f >nul
-reg add "HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\GameDVR" /v GameDVR_HonorUserFSEBehaviorMode /t REG_DWORD /d 1 /f >nul
+function Show-TweakCenter {
+    while ($true) {
+        Show-Header
+        Write-MenuLine 'Choisissez une categorie. Chaque tweak demande confirmation.'
+        Write-MenuLine
+        for ($index = 0; $index -lt $script:TweakGroups.Count; $index++) {
+            $number = $index + 1
+            $count = $script:TweakGroups[$index].Tweaks.Count
+            Write-MenuLine ('[' + $number + '] ' + $script:TweakGroups[$index].Name + ' (' + $count + ' tweaks)')
+        }
+        Write-MenuLine
+        Write-MenuLine '[0] Retour'
+        Write-Rule
 
-rem Desactiver les services inutiles pour Windows
-sc config wuauserv start= disabled >nul 2>&1  rem Windows Update
-sc config SysMain start= disabled >nul 2>&1  rem Superfetch
-sc config DiagTrack start= disabled >nul 2>&1  rem Service de suivi de diagnostic
+        $choice = Read-Host 'Choisissez une categorie'
+        if ($choice -eq '0') { return }
+        if ($choice -match '^\d+$') {
+            $index = [int]$choice - 1
+            if ($index -ge 0 -and $index -lt $script:TweakGroups.Count) {
+                Show-TweakGroup $script:TweakGroups[$index]
+                continue
+            }
+        }
+        Write-Host 'Choix invalide.' -ForegroundColor Red
+        Start-Sleep -Seconds 1
+    }
+}
 
-echo Parametres Windows optimises avec succes !
-pause
-goto menu
-
-:quitter
-cls
-echo Merci d'avoir utilise OnexOptimizer v1.1 !
-timeout /t 2 >nul
-exit
-
-:verification
-cls
-echo Verification des parametres Windows en cours...
-rem Verifier si les animations sont desactivees
-for /f "tokens=2*" %%A in ('reg query "HKEY_CURRENT_USER\Control Panel\Desktop\WindowMetrics" /v MinAnimate') do (
-    if "%%B"=="0" (
-        echo Animations desactivees : OK
-    ) else (
-        echo Animations activees : Corrige...
-        reg add "HKEY_CURRENT_USER\Control Panel\Desktop\WindowMetrics" /v MinAnimate /t REG_SZ /d 0 /f >nul
+function Invoke-QuickOptimization {
+    $selected = @(
+        $script:TweakGroups[0].Tweaks[0]
+        $script:TweakGroups[0].Tweaks[1]
+        $script:TweakGroups[0].Tweaks[2]
+        $script:TweakGroups[3].Tweaks[0]
     )
-)
+    Write-Host ''
+    Write-Host 'Applique le plan performance, les effets visuels et le tweak Game DVR.' -ForegroundColor Yellow
+    Write-Host 'Le mode performance peut augmenter la consommation electrique.'
+    if (-not (Read-Confirmation 'Continuer avec ces tweaks recommandes ?')) {
+        Write-Host 'Operation annulee.' -ForegroundColor Yellow
+        Pause-Menu
+        return
+    }
 
-rem Verifier si le mode de performance maximale est actif
-for /f "tokens=*" %%A in ('powercfg /query SCHEME_CURRENT') do (
-    echo %%A | findstr /i "SCHEME_MAX" >nul
-    if !errorlevel! == 0 (
-        echo Mode performance maximale : OK
-    ) else (
-        echo Mode performance maximale non actif : Activation...
-        powercfg /s SCHEME_MAX >nul
-    )
-)
+    $failed = 0
+    foreach ($tweak in $selected) {
+        try {
+            $action = $tweak.Apply
+            & $action
+            Write-Host ('[OK] ' + $tweak.Name) -ForegroundColor Green
+        } catch {
+            $failed++
+            Write-Host ('[ERREUR] ' + $tweak.Name + ': ' + $_.Exception.Message) -ForegroundColor Red
+        }
+    }
+    Write-Host ('Optimisation terminee. Tweaks en echec : {0}.' -f $failed)
+    Pause-Menu
+}
 
-echo Verification terminee.
-pause
-goto menu
+function Invoke-TempCleanup {
+    if (-not (Read-Confirmation 'Supprimer les fichiers accessibles du dossier temporaire ?')) {
+        Write-Host 'Operation annulee.' -ForegroundColor Yellow
+        Pause-Menu
+        return
+    }
 
+    $removed = 0
+    $skipped = 0
+    $tempPath = [IO.Path]::GetTempPath()
+    try {
+        $files = Get-ChildItem -LiteralPath $tempPath -File -Force -Recurse -ErrorAction SilentlyContinue
+        foreach ($file in $files) {
+            try {
+                Remove-Item -LiteralPath $file.FullName -Force -ErrorAction Stop
+                $removed++
+            } catch {
+                $skipped++
+            }
+        }
+        $directories = Get-ChildItem -LiteralPath $tempPath -Directory -Force -Recurse -ErrorAction SilentlyContinue |
+            Sort-Object { $_.FullName.Length } -Descending
+        foreach ($directory in $directories) {
+            try { Remove-Item -LiteralPath $directory.FullName -Force -ErrorAction Stop } catch {}
+        }
+        Write-Host ("Nettoyage termine : {0} fichier(s) supprime(s), {1} ignore(s)." -f $removed, $skipped) -ForegroundColor Green
+    } catch {
+        Write-Host ('[ERREUR] ' + $_.Exception.Message) -ForegroundColor Red
+    }
+    Pause-Menu
+}
+
+function Invoke-DiskRepair {
+    Write-Host 'CHKDSK peut prendre du temps et necessiter un redemarrage.' -ForegroundColor Yellow
+    if (-not (Read-Confirmation 'Lancer CHKDSK avec reparation sur le disque C: ?')) {
+        Write-Host 'Operation annulee.' -ForegroundColor Yellow
+        Pause-Menu
+        return
+    }
+
+    try {
+        Write-Host 'Demarrage de CHKDSK. Autorisez la demande administrateur si elle apparait.' -ForegroundColor Cyan
+        $process = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\chkdsk.exe') `
+            -ArgumentList 'C: /f' -Verb RunAs -Wait -PassThru
+        Write-Host ('CHKDSK termine avec le code de sortie {0}.' -f $process.ExitCode) -ForegroundColor Green
+    } catch {
+        Write-Host ('[ERREUR] CHKDSK n''a pas demarre : ' + $_.Exception.Message) -ForegroundColor Red
+    }
+    Pause-Menu
+}
+
+function Open-SystemSettings {
+    try {
+        Start-Process 'ms-settings:system' -ErrorAction Stop
+        Write-Host 'Parametres Windows ouverts.' -ForegroundColor Green
+    } catch {
+        Write-Host ('[ERREUR] Impossible d''ouvrir les parametres Windows : ' + $_.Exception.Message) -ForegroundColor Red
+    }
+    Pause-Menu
+}
+
+function Show-About {
+    Show-Header
+    Write-MenuLine 'ONEX TWEAK 2.1.0' -Center
+    Write-MenuLine
+    Write-MenuLine 'Un seul fichier BAT avec PowerShell integre.'
+    Write-MenuLine '16 tweaks optionnels repartis en quatre categories.'
+    Write-MenuLine 'Aucun arret force de processus ni changement de service.'
+    Write-MenuLine 'Windows Update reste toujours actif.'
+    Write-MenuLine 'Chaque tweak systeme demande confirmation.'
+    Write-MenuLine
+    Write-Rule
+    Pause-Menu
+}
+
+function Show-MainMenu {
+    Show-Header
+    Write-MenuLine '[1] Centre OnexTweak (16 tweaks individuels)'
+    Write-MenuLine '[2] Optimisation rapide recommandee'
+    Write-MenuLine '[3] Nettoyer les fichiers temporaires'
+    Write-MenuLine '[4] Verifier et reparer le disque C:'
+    Write-MenuLine '[5] Ouvrir les parametres Windows'
+    Write-MenuLine '[6] A propos de OnexTweak'
+    Write-MenuLine '[0] Quitter'
+    Write-MenuLine
+
+    $freeSpace = 'Indisponible'
+    try {
+        $drive = Get-PSDrive -Name C -ErrorAction Stop
+        $freeSpace = '{0:N1} Go libres sur C:' -f ($drive.Free / 1GB)
+    } catch {}
+    Write-MenuLine ('ETAT: ' + $freeSpace)
+    Write-Rule
+}
+
+do {
+    Show-MainMenu
+    $choice = Read-Host 'Choisissez une option'
+    switch ($choice) {
+        '1' { Show-TweakCenter }
+        '2' { Invoke-QuickOptimization }
+        '3' { Invoke-TempCleanup }
+        '4' { Invoke-DiskRepair }
+        '5' { Open-SystemSettings }
+        '6' { Show-About }
+        '0' {
+            Clear-Host
+            Write-Host 'Merci d''avoir utilise OnexTweak.' -ForegroundColor Cyan
+            Start-Sleep -Seconds 1
+            exit
+        }
+        default {
+            Write-Host 'Option invalide. Choisissez un nombre de 0 a 6.' -ForegroundColor Red
+            Start-Sleep -Seconds 1
+        }
+    }
+} while ($true)
